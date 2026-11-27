@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CSRF + SQL Injection Scanner</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #111827; --border: #1f2937; --text: #e5e7eb;
+    --muted: #9ca3af; --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); padding: 32px 16px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type=text] {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: #0a0e13; color: var(--text); font-size: 14px; margin-bottom: 14px;
+  }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+  .checkbox-row input { margin-top: 3px; }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: 14px; cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .status { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 18px; }
+  .error-box {
+    background: #1f2937; border-left: 4px solid #ef4444; padding: 12px 16px;
+    border-radius: 6px; font-size: 13px; color: #fca5a5; margin-top: 12px; white-space: pre-wrap;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: white; }
+  .code {
+    font-family: SFMono-Regular, Consolas, Menlo, monospace; background: #0a0e13;
+    padding: 6px 8px; border-radius: 6px; display: block; white-space: pre-wrap;
+    word-break: break-all; font-size: 12px; color: #a5f3fc;
+  }
+  .empty { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CSRF + SQL Injection Scanner</h1>
+  <div class="sub">Enter a URL for an app running on localhost, or a deployed app you own/are authorized to test.</div>
+
+  <div class="panel">
+    <label for="url">Target URL</label>
+    <input type="text" id="url" placeholder="http://127.0.0.1:1234  or  https://staging.myapp.com">
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="authorized">
+      <label for="authorized" style="margin:0">
+        I own this target, or have explicit permission to test it. (Required only for non-localhost
+        targets &mdash; the scanner refuses to run against anything else otherwise.)
+      </label>
+    </div>
+
+    <button id="scanBtn" onclick="runScan()">Run CSRF + SQLi Scan</button>
+    <div class="status" id="status"></div>
+    <div id="errorBox"></div>
+  </div>
+
+  <div class="panel" id="resultsPanel" style="display:none">
+    <div id="summary" style="margin-bottom: 10px; font-size: 14px;"></div>
+    <div id="resultsTable"></div>
+  </div>
+</div>
+
+<script>
+const SEV_COLOR = { Critical: "#7f1d1d", High: "#b91c1c", Medium: "#b45309", Low: "#1d4ed8", Info: "#6b7280" };
+const SEV_ORDER = ["Critical", "High", "Medium", "Low", "Info"];
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function badge(sev) {
+  const color = SEV_COLOR[sev] || "#6b7280";
+  return `<span class="badge" style="background:${color}">${escapeHtml(sev)}</span>`;
+}
+
+async function runScan() {
+  const url = document.getElementById("url").value.trim();
+  const authorized = document.getElementById("authorized").checked;
+  const btn = document.getElementById("scanBtn");
+  const status = document.getElementById("status");
+  const errorBox = document.getElementById("errorBox");
+  const resultsPanel = document.getElementById("resultsPanel");
+
+  errorBox.innerHTML = "";
+  resultsPanel.style.display = "none";
+
+  if (!url) {
+    errorBox.innerHTML = `<div class="error-box">Please enter a URL.</div>`;
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = "Scanning... this sends real requests to the target and may take a few seconds.";
+
+  try {
+    const resp = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, authorized }),
+    });
+    const data = await resp.json();
+
+    if (!resp.ok) {
+      let msg = data.error || `Scan failed (HTTP ${resp.status}).`;
+      if (data.needs_authorization) {
+        msg += "\n\nCheck the authorization box above if you own or are permitted to test this target.";
+      }
+      errorBox.innerHTML = `<div class="error-box">${escapeHtml(msg)}</div>`;
+      status.textContent = "";
+      return;
+    }
+
+    renderResults(data);
+    status.textContent = `Done. Scanned: ${data.url}`;
+  } catch (e) {
+    errorBox.innerHTML = `<div class="error-box">Request failed: ${escapeHtml(e.message)}</div>`;
+    status.textContent = "";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  const panel = document.getElementById("resultsPanel");
+  const summary = document.getElementById("summary");
+  const table = document.getElementById("resultsTable");
+  panel.style.display = "block";
+
+  summary.textContent = `${data.count} finding(s) for checks: ${data.checks.join(", ")}`;
+
+  if (data.count === 0) {
+    table.innerHTML = `<div class="empty">No CSRF or SQL injection issues detected for this target with the current checks.</div>`;
+    return;
+  }
+
+  const sorted = [...data.findings].sort(
+    (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity)
+  );
+
+  let rows = sorted.map(f => `
+    <tr>
+      <td>${badge(f.severity)}</td>
+      <td>${escapeHtml(f.title)}<br><span style="color:#9ca3af">${escapeHtml(f.cwe)}</span></td>
+      <td>${escapeHtml(f.url)}</td>
+      <td><span class="code">${escapeHtml(f.poc_request)}</span></td>
+      <td><span class="code">${escapeHtml(f.poc_response_snippet)}</span></td>
+      <td>${escapeHtml(f.recommendation)}</td>
+    </tr>`).join("");
+
+  table.innerHTML = `
+    <table>
+      <tr><th>Severity</th><th>Issue / CWE</th><th>Target</th><th>PoC Request</th><th>PoC Response</th><th>Fix</th></tr>
+      ${rows}
+    </table>`;
+}
+
+document.getElementById("url").addEventListener("keydown", e => {
+  if (e.key === "Enter") runScan();
+});
+</script>
+</body>
+</html>

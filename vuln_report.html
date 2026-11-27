@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>C++ Web Application Security Report</title>
+<style>
+body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background:#0b0f14; color:#e5e7eb; }
+header { padding: 24px 32px; background:#111827; border-bottom:1px solid #1f2937; }
+h1 { margin:0; font-size:22px; }
+.sub { color:#9ca3af; font-size:13px; margin-top:4px; }
+.container { padding: 24px 32px; }
+.app-card { background:#111827; border:1px solid #1f2937; border-radius:10px; margin-bottom:22px; overflow:hidden; }
+.app-head { padding:14px 18px; display:flex; justify-content:space-between; align-items:center; background:#0f172a; }
+.app-head h2 { margin:0; font-size:17px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; color:white; margin-left:6px;}
+table { width:100%; border-collapse: collapse; font-size:13px; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #1f2937; vertical-align:top; }
+th { color:#9ca3af; font-weight:600; background:#0f172a; position:sticky; top:0; }
+.code { font-family: SFMono-Regular, Consolas, Menlo, monospace; background:#0a0e13; padding:6px 8px; border-radius:6px; display:block; white-space:pre-wrap; word-break:break-all; font-size:12px; color:#a5f3fc;}
+.counts span { margin-right:10px; font-size:12px; }
+.section-title { margin:18px 0 6px; font-size:14px; color:#9ca3af; text-transform:uppercase; letter-spacing:.04em; }
+footer { padding:20px 32px; color:#6b7280; font-size:12px; }
+.disclaimer { background:#1f2937; border-left:4px solid #f59e0b; padding:12px 16px; margin: 0 32px 20px; border-radius:6px; font-size:13px; color:#fbbf24;}
+</style></head>
+<body>
+<header>
+  <h1>SAST + DAST Security Assessment Report</h1>
+  <div class="sub">Generated 2026-11-27 20:20:30 &middot; 1 application(s) scanned &middot; Totals: <span><span class="badge" style="background:#7f1d1d">Critical</span> 1</span> <span><span class="badge" style="background:#b91c1c">High</span> 2</span> <span><span class="badge" style="background:#b45309">Medium</span> 4</span> <span><span class="badge" style="background:#1d4ed8">Low</span> 3</span></div>
+</header>
+<div class="disclaimer">
+  Educational / authorized-testing use only. All dynamic tests were run against locally hosted
+  instances of open-source applications under the tester's own control. No production systems,
+  third-party infrastructure, or systems without explicit authorization were scanned.
+</div>
+<div class="container">
+  
+        <div class="app-card">
+          <div class="app-head">
+            <h2>cpp-httplib vuln_demo</h2>
+            <div class="counts"><span><span class="badge" style="background:#7f1d1d">Critical</span> 1</span> <span><span class="badge" style="background:#b91c1c">High</span> 2</span> <span><span class="badge" style="background:#b45309">Medium</span> 4</span> <span><span class="badge" style="background:#1d4ed8">Low</span> 3</span></div>
+          </div>
+          <div style="padding:16px 18px">
+            <div class="section-title">Static Analysis (SAST) — 0 findings</div>
+            <p>No SAST findings.</p>
+            <div class="section-title">Dynamic Analysis / Exploitation PoC (DAST) — 10 findings</div>
+            <table>
+        <tr><th>Severity</th><th>Issue / CWE</th><th>Target</th><th>PoC Request</th><th>PoC Response</th><th>Evidence</th><th>Fix</th></tr>
+        <tr>
+            <td><span class="badge" style="background:#7f1d1d">Critical</span></td>
+            <td>Error-based SQL Injection<br><span style="color:#9ca3af">CWE-89</span></td>
+            <td>http://127.0.0.1:1234/user?id=%27%22</td>
+            <td><span class="code">GET /user?id=&#x27;&quot;</span></td>
+            <td><span class="code">HTTP 200 | 53 bytes | Error: you have an error in your sql syntax near &#x27;&#x27;&quot;&#x27;</span></td>
+            <td>Database error signature &#x27;sql syntax&#x27; leaked in response.</td>
+            <td>Use parameterized queries/prepared statements exclusively; never concatenate user input into SQL; disable verbose DB error output in production.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b91c1c">High</span></td>
+            <td>Reflected Cross-Site Scripting (XSS)<br><span style="color:#9ca3af">CWE-79</span></td>
+            <td>http://127.0.0.1:1234/search?q=%3Cscript%3E%2F%2AxssPOC04f5feae%2A%2F%3C%2Fscript%3E</td>
+            <td><span class="code">GET /search?q=&lt;script&gt;/*xssPOC04f5feae*/&lt;/script&gt;</span></td>
+            <td><span class="code">HTTP 200 | 74 bytes | &lt;html&gt;&lt;body&gt;Results for: &lt;script&gt;/*xssPOC04f5feae*/&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</span></td>
+            <td>Marker &#x27;xssPOC04f5feae&#x27; reflected unescaped in response body.</td>
+            <td>HTML-encode all untrusted output (e.g. use your framework&#x27;s auto-escaping template engine) and set a strict Content-Security-Policy as defense in depth.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b91c1c">High</span></td>
+            <td>Reflected Cross-Site Scripting (XSS)<br><span style="color:#9ca3af">CWE-79</span></td>
+            <td>http://127.0.0.1:1234/user?id=%3Cscript%3E%2F%2AxssPOC8d77a3c0%2A%2F%3C%2Fscript%3E</td>
+            <td><span class="code">GET /user?id=&lt;script&gt;/*xssPOC8d77a3c0*/&lt;/script&gt;</span></td>
+            <td><span class="code">HTTP 200 | 54 bytes | User record for id=&lt;script&gt;/*xssPOC8d77a3c0*/&lt;/script&gt;</span></td>
+            <td>Marker &#x27;xssPOC8d77a3c0&#x27; reflected unescaped in response body.</td>
+            <td>HTML-encode all untrusted output (e.g. use your framework&#x27;s auto-escaping template engine) and set a strict Content-Security-Policy as defense in depth.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b45309">Medium</span></td>
+            <td>Missing security header: Content-Security-Policy<br><span style="color:#9ca3af">CWE-1021</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">HTTP 200 | 344 bytes | &lt;html&gt;&lt;body&gt;&lt;h1&gt;Vuln Demo&lt;/h1&gt;&lt;form action=&#x27;/search&#x27; method=&#x27;get&#x27;&gt;&lt;input name=&#x27;q&#x27;&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&#x27;/user?id=1&#x27;&gt;View user&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/download?file=readme.txt&#x27;&gt;D</span></td>
+            <td>&#x27;Content-Security-Policy&#x27; not present in response headers.</td>
+            <td>Set an appropriate &#x27;Content-Security-Policy&#x27; response header on all HTTP responses.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b45309">Medium</span></td>
+            <td>Missing security header: Strict-Transport-Security<br><span style="color:#9ca3af">CWE-319</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">HTTP 200 | 344 bytes | &lt;html&gt;&lt;body&gt;&lt;h1&gt;Vuln Demo&lt;/h1&gt;&lt;form action=&#x27;/search&#x27; method=&#x27;get&#x27;&gt;&lt;input name=&#x27;q&#x27;&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&#x27;/user?id=1&#x27;&gt;View user&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/download?file=readme.txt&#x27;&gt;D</span></td>
+            <td>&#x27;Strict-Transport-Security&#x27; not present in response headers.</td>
+            <td>Set an appropriate &#x27;Strict-Transport-Security&#x27; response header on all HTTP responses.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b45309">Medium</span></td>
+            <td>Form without visible CSRF token<br><span style="color:#9ca3af">CWE-352</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">HTTP 200 | 344 bytes | &lt;html&gt;&lt;body&gt;&lt;h1&gt;Vuln Demo&lt;/h1&gt;&lt;form action=&#x27;/search&#x27; method=&#x27;get&#x27;&gt;&lt;input name=&#x27;q&#x27;&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&#x27;/user?id=1&#x27;&gt;View user&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/download?file=readme.txt&#x27;&gt;Download file&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/redirect?url=/&#x27;&gt;Go somewhere&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/ping?host=127.0.0.1&#x27;&gt;Ping host&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/body&gt;&lt;/html&gt;</span></td>
+            <td>A &lt;form&gt; element was found with no csrf/_token field detected in the HTML.</td>
+            <td>Add per-session (or per-request) CSRF tokens validated server-side on every state-changing request, and set cookies with SameSite=Lax/Strict.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#b45309">Medium</span></td>
+            <td>Open Redirect<br><span style="color:#9ca3af">CWE-601</span></td>
+            <td>http://127.0.0.1:1234/redirect?url=https%3A%2F%2Fexample-attacker-controlled.test%2F</td>
+            <td><span class="code">GET /redirect?url=https://example-attacker-controlled.test/</span></td>
+            <td><span class="code">HTTP 302 Location: https://example-attacker-controlled.test/</span></td>
+            <td>Response redirected to attacker-supplied URL: https://example-attacker-controlled.test/</td>
+            <td>Validate redirect targets against an allow-list of known-good paths/domains, or use indirect reference tokens instead of raw URLs.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#1d4ed8">Low</span></td>
+            <td>Missing security header: X-Frame-Options<br><span style="color:#9ca3af">CWE-1021</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">HTTP 200 | 344 bytes | &lt;html&gt;&lt;body&gt;&lt;h1&gt;Vuln Demo&lt;/h1&gt;&lt;form action=&#x27;/search&#x27; method=&#x27;get&#x27;&gt;&lt;input name=&#x27;q&#x27;&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&#x27;/user?id=1&#x27;&gt;View user&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/download?file=readme.txt&#x27;&gt;D</span></td>
+            <td>&#x27;X-Frame-Options&#x27; not present in response headers.</td>
+            <td>Set an appropriate &#x27;X-Frame-Options&#x27; response header on all HTTP responses.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#1d4ed8">Low</span></td>
+            <td>Missing security header: X-Content-Type-Options<br><span style="color:#9ca3af">CWE-16</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">HTTP 200 | 344 bytes | &lt;html&gt;&lt;body&gt;&lt;h1&gt;Vuln Demo&lt;/h1&gt;&lt;form action=&#x27;/search&#x27; method=&#x27;get&#x27;&gt;&lt;input name=&#x27;q&#x27;&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&#x27;/user?id=1&#x27;&gt;View user&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&#x27;/download?file=readme.txt&#x27;&gt;D</span></td>
+            <td>&#x27;X-Content-Type-Options&#x27; not present in response headers.</td>
+            <td>Set an appropriate &#x27;X-Content-Type-Options&#x27; response header on all HTTP responses.</td>
+        </tr><tr>
+            <td><span class="badge" style="background:#1d4ed8">Low</span></td>
+            <td>Server version disclosure<br><span style="color:#9ca3af">CWE-200</span></td>
+            <td>http://127.0.0.1:1234/</td>
+            <td><span class="code">GET </span></td>
+            <td><span class="code">Server: VulnDemo/0.1.0 (cpp-httplib)</span></td>
+            <td>Server header discloses version info: &#x27;VulnDemo/0.1.0 (cpp-httplib)&#x27;</td>
+            <td>Suppress or genericize the Server header in production configuration.</td>
+        </tr>
+    </table>
+          </div>
+        </div>
+</div>
+<footer>Generated by the in-house SAST/DAST educational toolkit (no OWASP ZAP / Burp / sqlmap dependency).</footer>
+</body></html>

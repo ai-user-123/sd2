@@ -1,0 +1,122 @@
+[
+  {
+    "check_id": "DAST-HDR-Content-Security-Policy",
+    "title": "Missing security header: Content-Security-Policy",
+    "severity": "Medium",
+    "cwe": "CWE-1021",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "'Content-Security-Policy' not present in response headers.",
+    "poc_request": "GET ",
+    "poc_response_snippet": "HTTP 200 | 344 bytes | <html><body><h1>Vuln Demo</h1><form action='/search' method='get'><input name='q'><button>Search</button></form><ul><li><a href='/user?id=1'>View user</a></li><li><a href='/download?file=readme.txt'>D",
+    "description": "Missing CSP allows a wider range of injected-content attacks.",
+    "recommendation": "Set an appropriate 'Content-Security-Policy' response header on all HTTP responses."
+  },
+  {
+    "check_id": "DAST-HDR-X-Frame-Options",
+    "title": "Missing security header: X-Frame-Options",
+    "severity": "Low",
+    "cwe": "CWE-1021",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "'X-Frame-Options' not present in response headers.",
+    "poc_request": "GET ",
+    "poc_response_snippet": "HTTP 200 | 344 bytes | <html><body><h1>Vuln Demo</h1><form action='/search' method='get'><input name='q'><button>Search</button></form><ul><li><a href='/user?id=1'>View user</a></li><li><a href='/download?file=readme.txt'>D",
+    "description": "Missing clickjacking protection.",
+    "recommendation": "Set an appropriate 'X-Frame-Options' response header on all HTTP responses."
+  },
+  {
+    "check_id": "DAST-HDR-Strict-Transport-Security",
+    "title": "Missing security header: Strict-Transport-Security",
+    "severity": "Medium",
+    "cwe": "CWE-319",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "'Strict-Transport-Security' not present in response headers.",
+    "poc_request": "GET ",
+    "poc_response_snippet": "HTTP 200 | 344 bytes | <html><body><h1>Vuln Demo</h1><form action='/search' method='get'><input name='q'><button>Search</button></form><ul><li><a href='/user?id=1'>View user</a></li><li><a href='/download?file=readme.txt'>D",
+    "description": "Missing HSTS can allow protocol downgrade on HTTPS deployments.",
+    "recommendation": "Set an appropriate 'Strict-Transport-Security' response header on all HTTP responses."
+  },
+  {
+    "check_id": "DAST-HDR-X-Content-Type-Options",
+    "title": "Missing security header: X-Content-Type-Options",
+    "severity": "Low",
+    "cwe": "CWE-16",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "'X-Content-Type-Options' not present in response headers.",
+    "poc_request": "GET ",
+    "poc_response_snippet": "HTTP 200 | 344 bytes | <html><body><h1>Vuln Demo</h1><form action='/search' method='get'><input name='q'><button>Search</button></form><ul><li><a href='/user?id=1'>View user</a></li><li><a href='/download?file=readme.txt'>D",
+    "description": "Missing nosniff can allow MIME-type confusion attacks.",
+    "recommendation": "Set an appropriate 'X-Content-Type-Options' response header on all HTTP responses."
+  },
+  {
+    "check_id": "DAST-INFO-001",
+    "title": "Server version disclosure",
+    "severity": "Low",
+    "cwe": "CWE-200",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "Server header discloses version info: 'VulnDemo/0.1.0 (cpp-httplib)'",
+    "poc_request": "GET ",
+    "poc_response_snippet": "Server: VulnDemo/0.1.0 (cpp-httplib)",
+    "description": "The Server header reveals specific software/version info, helping attackers fingerprint known vulnerabilities for that exact version.",
+    "recommendation": "Suppress or genericize the Server header in production configuration."
+  },
+  {
+    "check_id": "DAST-CSRF-001",
+    "title": "Form without visible CSRF token",
+    "severity": "Medium",
+    "cwe": "CWE-352",
+    "url": "http://127.0.0.1:1234/",
+    "evidence": "A <form> element was found with no csrf/_token field detected in the HTML.",
+    "poc_request": "GET ",
+    "poc_response_snippet": "HTTP 200 | 344 bytes | <html><body><h1>Vuln Demo</h1><form action='/search' method='get'><input name='q'><button>Search</button></form><ul><li><a href='/user?id=1'>View user</a></li><li><a href='/download?file=readme.txt'>Download file</a></li><li><a href='/redirect?url=/'>Go somewhere</a></li><li><a href='/ping?host=127.0.0.1'>Ping host</a></li></ul></body></html>",
+    "description": "State-changing forms without anti-CSRF tokens can be submitted cross-site, forcing an authenticated victim's browser to perform unwanted actions.",
+    "recommendation": "Add per-session (or per-request) CSRF tokens validated server-side on every state-changing request, and set cookies with SameSite=Lax/Strict."
+  },
+  {
+    "check_id": "DAST-XSS-001",
+    "title": "Reflected Cross-Site Scripting (XSS)",
+    "severity": "High",
+    "cwe": "CWE-79",
+    "url": "http://127.0.0.1:1234/search?q=%3Cscript%3E%2F%2AxssPOC4d6f114e%2A%2F%3C%2Fscript%3E",
+    "evidence": "Marker 'xssPOC4d6f114e' reflected unescaped in response body.",
+    "poc_request": "GET /search?q=<script>/*xssPOC4d6f114e*/</script>",
+    "poc_response_snippet": "HTTP 200 | 74 bytes | <html><body>Results for: <script>/*xssPOC4d6f114e*/</script></body></html>",
+    "description": "User-supplied input is echoed back into the HTML response without output encoding, allowing injected script to run in a victim's browser.",
+    "recommendation": "HTML-encode all untrusted output (e.g. use your framework's auto-escaping template engine) and set a strict Content-Security-Policy as defense in depth."
+  },
+  {
+    "check_id": "DAST-XSS-001",
+    "title": "Reflected Cross-Site Scripting (XSS)",
+    "severity": "High",
+    "cwe": "CWE-79",
+    "url": "http://127.0.0.1:1234/user?id=%3Cscript%3E%2F%2AxssPOC9fac52f8%2A%2F%3C%2Fscript%3E",
+    "evidence": "Marker 'xssPOC9fac52f8' reflected unescaped in response body.",
+    "poc_request": "GET /user?id=<script>/*xssPOC9fac52f8*/</script>",
+    "poc_response_snippet": "HTTP 200 | 54 bytes | User record for id=<script>/*xssPOC9fac52f8*/</script>",
+    "description": "User-supplied input is echoed back into the HTML response without output encoding, allowing injected script to run in a victim's browser.",
+    "recommendation": "HTML-encode all untrusted output (e.g. use your framework's auto-escaping template engine) and set a strict Content-Security-Policy as defense in depth."
+  },
+  {
+    "check_id": "DAST-SQLI-001",
+    "title": "Error-based SQL Injection",
+    "severity": "Critical",
+    "cwe": "CWE-89",
+    "url": "http://127.0.0.1:1234/user?id=%27%22",
+    "evidence": "Database error signature 'sql syntax' leaked in response.",
+    "poc_request": "GET /user?id='\"",
+    "poc_response_snippet": "HTTP 200 | 53 bytes | Error: you have an error in your sql syntax near ''\"'",
+    "description": "A single quote/double-quote in the parameter broke the SQL query and the raw database error was returned to the client, confirming unsanitized input reaches a SQL statement.",
+    "recommendation": "Use parameterized queries/prepared statements exclusively; never concatenate user input into SQL; disable verbose DB error output in production."
+  },
+  {
+    "check_id": "DAST-REDIR-001",
+    "title": "Open Redirect",
+    "severity": "Medium",
+    "cwe": "CWE-601",
+    "url": "http://127.0.0.1:1234/redirect?url=https%3A%2F%2Fexample-attacker-controlled.test%2F",
+    "evidence": "Response redirected to attacker-supplied URL: https://example-attacker-controlled.test/",
+    "poc_request": "GET /redirect?url=https://example-attacker-controlled.test/",
+    "poc_response_snippet": "HTTP 302 Location: https://example-attacker-controlled.test/",
+    "description": "The application redirects to a URL taken directly from user input, which can be abused for phishing (the link appears to originate from a trusted domain).",
+    "recommendation": "Validate redirect targets against an allow-list of known-good paths/domains, or use indirect reference tokens instead of raw URLs."
+  }
+]
